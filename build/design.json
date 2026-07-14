@@ -1,0 +1,935 @@
+{
+  "organization": {
+    "name": "Meridian Corporation",
+    "supernet": "10.0.0.0/8",
+    "bgp_as": 65000,
+    "timezone_default": "America/Los_Angeles",
+    "external_as": {
+      "ISP_A": 64512,
+      "ISP_B": 64513,
+      "ISP_C": 64514,
+      "ISP_D": 64515,
+      "DC_FABRIC_HQ": 65100,
+      "DC_FABRIC_DR": 65200
+    },
+    "sdwan": {
+      "topology": "hub-and-spoke",
+      "hubs": [
+        "HQ1",
+        "DC2"
+      ],
+      "ibgp_hold_timer": 240
+    }
+  },
+  "vlan_plan": [
+    {
+      "id": 10,
+      "name": "DATA",
+      "role": "users",
+      "dhcp": "server",
+      "isolated": false
+    },
+    {
+      "id": 20,
+      "name": "VOICE",
+      "role": "voice",
+      "dhcp": "server",
+      "isolated": false
+    },
+    {
+      "id": 30,
+      "name": "WLAN-CORP",
+      "role": "wireless",
+      "dhcp": "server",
+      "isolated": false
+    },
+    {
+      "id": 35,
+      "name": "WLAN-GUEST",
+      "role": "guest",
+      "dhcp": "server",
+      "isolated": true
+    },
+    {
+      "id": 40,
+      "name": "SERVERS",
+      "role": "servers",
+      "dhcp": "relay",
+      "isolated": false
+    },
+    {
+      "id": 50,
+      "name": "IOT-MT",
+      "role": "iot",
+      "dhcp": "server",
+      "isolated": true
+    },
+    {
+      "id": 60,
+      "name": "CAMERAS-MV",
+      "role": "physsec",
+      "dhcp": "server",
+      "isolated": true
+    },
+    {
+      "id": 99,
+      "name": "MGMT",
+      "role": "management",
+      "dhcp": "server",
+      "isolated": false
+    },
+    {
+      "id": 100,
+      "name": "TRANSIT",
+      "role": "routing",
+      "dhcp": "none",
+      "isolated": false
+    }
+  ],
+  "sites": {
+    "BR1": {
+      "code": "BR1",
+      "name": "Chicago Regional Office",
+      "role": "large-branch",
+      "timezone": "America/Chicago",
+      "supernet": "10.30.0.0/16",
+      "is_hub": false,
+      "appliance": {
+        "model": "MX95",
+        "ha": true,
+        "deployment": "routed",
+        "uplinks": [
+          {
+            "interface": "wan1",
+            "isp": "ISP_A",
+            "role": "primary",
+            "bandwidth_mbps": 500
+          },
+          {
+            "interface": "wan2",
+            "isp": "ISP_B",
+            "role": "secondary",
+            "bandwidth_mbps": 200,
+            "cellular_failover": true
+          }
+        ],
+        "bgp": {
+          "enabled": true,
+          "as": 65000,
+          "neighbors": []
+        },
+        "sdwan": {
+          "spoke_to_hubs": [
+            "HQ1",
+            "DC2"
+          ],
+          "policy": "VoIP + ERP steered to lowest-latency hub; internet breakout local"
+        }
+      },
+      "vlans": [
+        {
+          "id": 10,
+          "name": "DATA",
+          "subnet": "10.30.0.0/23",
+          "gateway": "10.30.0.1",
+          "usable": 510
+        },
+        {
+          "id": 20,
+          "name": "VOICE",
+          "subnet": "10.30.4.0/24",
+          "gateway": "10.30.4.1",
+          "usable": 254
+        },
+        {
+          "id": 30,
+          "name": "WLAN-CORP",
+          "subnet": "10.30.2.0/23",
+          "gateway": "10.30.2.1",
+          "usable": 510
+        },
+        {
+          "id": 35,
+          "name": "WLAN-GUEST",
+          "subnet": "10.30.5.0/24",
+          "gateway": "10.30.5.1",
+          "usable": 254
+        },
+        {
+          "id": 50,
+          "name": "IOT-MT",
+          "subnet": "10.30.6.0/24",
+          "gateway": "10.30.6.1",
+          "usable": 254
+        },
+        {
+          "id": 60,
+          "name": "CAMERAS-MV",
+          "subnet": "10.30.7.0/24",
+          "gateway": "10.30.7.1",
+          "usable": 254
+        },
+        {
+          "id": 99,
+          "name": "MGMT",
+          "subnet": "10.30.8.0/24",
+          "gateway": "10.30.8.1",
+          "usable": 254
+        }
+      ],
+      "wireless": {
+        "rf_profile": "Branch-Balanced",
+        "aps": [
+          {
+            "model": "CW9166I",
+            "count": 18,
+            "note": "Wi-Fi 6E floors"
+          },
+          {
+            "model": "MR46",
+            "count": 10,
+            "note": "general coverage"
+          },
+          {
+            "model": "CW9163E",
+            "count": 2,
+            "note": "outdoor entrance/patio"
+          }
+        ],
+        "ssids": [
+          {
+            "number": 0,
+            "name": "Meridian-Corp",
+            "auth": "802.1X",
+            "vlan": 30,
+            "band": "dual"
+          },
+          {
+            "number": 1,
+            "name": "Meridian-Voice",
+            "auth": "802.1X",
+            "vlan": 20,
+            "band": "5g"
+          },
+          {
+            "number": 2,
+            "name": "Meridian-Guest",
+            "auth": "click-through",
+            "vlan": 35,
+            "band": "dual",
+            "isolated": true
+          },
+          {
+            "number": 3,
+            "name": "Meridian-IoT",
+            "auth": "psk",
+            "vlan": 50,
+            "band": "2.4g",
+            "isolated": true
+          }
+        ]
+      },
+      "core": {},
+      "access": [
+        {
+          "idf": "MDF",
+          "stack": "BR1-ACC-1",
+          "model": "MS130-48X",
+          "members": 3,
+          "poe": "740W",
+          "uplink": "2x10G to MX LAN"
+        },
+        {
+          "idf": "IDF-2",
+          "stack": "BR1-ACC-2",
+          "model": "MS130-48",
+          "members": 2,
+          "poe": "370W",
+          "uplink": "2x10G to MDF stack"
+        }
+      ]
+    },
+    "BR2": {
+      "code": "BR2",
+      "name": "Austin Branch",
+      "role": "branch",
+      "timezone": "America/Chicago",
+      "supernet": "10.40.0.0/16",
+      "is_hub": false,
+      "appliance": {
+        "model": "MX85",
+        "ha": false,
+        "deployment": "routed",
+        "uplinks": [
+          {
+            "interface": "wan1",
+            "isp": "ISP_C",
+            "role": "primary",
+            "bandwidth_mbps": 300
+          },
+          {
+            "interface": "wan2",
+            "isp": "ISP_D",
+            "role": "secondary",
+            "bandwidth_mbps": 100,
+            "cellular_failover": true
+          }
+        ],
+        "bgp": {
+          "enabled": true,
+          "as": 65000,
+          "neighbors": []
+        },
+        "sdwan": {
+          "spoke_to_hubs": [
+            "HQ1",
+            "DC2"
+          ],
+          "policy": "single-homed compute; SaaS via local breakout + Umbrella SIG"
+        }
+      },
+      "vlans": [
+        {
+          "id": 10,
+          "name": "DATA",
+          "subnet": "10.40.0.0/24",
+          "gateway": "10.40.0.1",
+          "usable": 254
+        },
+        {
+          "id": 20,
+          "name": "VOICE",
+          "subnet": "10.40.1.0/24",
+          "gateway": "10.40.1.1",
+          "usable": 254
+        },
+        {
+          "id": 30,
+          "name": "WLAN-CORP",
+          "subnet": "10.40.2.0/24",
+          "gateway": "10.40.2.1",
+          "usable": 254
+        },
+        {
+          "id": 35,
+          "name": "WLAN-GUEST",
+          "subnet": "10.40.3.0/24",
+          "gateway": "10.40.3.1",
+          "usable": 254
+        },
+        {
+          "id": 50,
+          "name": "IOT-MT",
+          "subnet": "10.40.4.0/24",
+          "gateway": "10.40.4.1",
+          "usable": 254
+        },
+        {
+          "id": 60,
+          "name": "CAMERAS-MV",
+          "subnet": "10.40.5.0/24",
+          "gateway": "10.40.5.1",
+          "usable": 254
+        },
+        {
+          "id": 99,
+          "name": "MGMT",
+          "subnet": "10.40.6.0/24",
+          "gateway": "10.40.6.1",
+          "usable": 254
+        }
+      ],
+      "wireless": {
+        "rf_profile": "Branch-Balanced",
+        "aps": [
+          {
+            "model": "CW9164I",
+            "count": 8,
+            "note": "Wi-Fi 6E office"
+          },
+          {
+            "model": "MR36",
+            "count": 4,
+            "note": "coverage / breakrooms"
+          }
+        ],
+        "ssids": [
+          {
+            "number": 0,
+            "name": "Meridian-Corp",
+            "auth": "802.1X",
+            "vlan": 30,
+            "band": "dual"
+          },
+          {
+            "number": 1,
+            "name": "Meridian-Voice",
+            "auth": "802.1X",
+            "vlan": 20,
+            "band": "5g"
+          },
+          {
+            "number": 2,
+            "name": "Meridian-Guest",
+            "auth": "click-through",
+            "vlan": 35,
+            "band": "dual",
+            "isolated": true
+          }
+        ]
+      },
+      "core": {},
+      "access": [
+        {
+          "idf": "MDF",
+          "stack": "BR2-ACC-1",
+          "model": "MS130-48",
+          "members": 2,
+          "poe": "370W",
+          "uplink": "2x1G to MX LAN"
+        }
+      ]
+    },
+    "DC2": {
+      "code": "DC2",
+      "name": "Ashburn Secondary DC / DR",
+      "role": "datacenter",
+      "timezone": "America/New_York",
+      "supernet": "10.20.0.0/16",
+      "is_hub": true,
+      "appliance": {
+        "model": "MX250",
+        "ha": true,
+        "deployment": "routed",
+        "uplinks": [
+          {
+            "interface": "wan1",
+            "isp": "ISP_C",
+            "role": "primary",
+            "bandwidth_mbps": 1000
+          },
+          {
+            "interface": "wan2",
+            "isp": "ISP_D",
+            "role": "secondary",
+            "bandwidth_mbps": 1000
+          }
+        ],
+        "bgp": {
+          "enabled": true,
+          "as": 65000,
+          "neighbors": [
+            {
+              "ip": "100.64.20.1",
+              "remote_as": "ISP_C",
+              "source_interface": "wan1",
+              "ebgp_multihop": 1,
+              "md5": true
+            },
+            {
+              "ip": "100.64.21.1",
+              "remote_as": "ISP_D",
+              "source_interface": "wan2",
+              "ebgp_multihop": 1,
+              "md5": true
+            },
+            {
+              "ip": "10.20.100.2",
+              "remote_as": "DC_FABRIC_DR",
+              "source_interface": "vlan100",
+              "ebgp_multihop": 2,
+              "md5": true,
+              "allow_transit": true
+            }
+          ],
+          "path_policy": {
+            "prefer_uplink": "wan1",
+            "prepend_secondary": 2
+          }
+        }
+      },
+      "vlans": [
+        {
+          "id": 10,
+          "name": "DATA",
+          "subnet": "10.20.8.0/24",
+          "gateway": "10.20.8.1",
+          "usable": 254
+        },
+        {
+          "id": 30,
+          "name": "WLAN-CORP",
+          "subnet": "10.20.9.0/24",
+          "gateway": "10.20.9.1",
+          "usable": 254
+        },
+        {
+          "id": 40,
+          "name": "SERVERS",
+          "subnet": "10.20.0.0/21",
+          "gateway": "10.20.0.1",
+          "usable": 2046
+        },
+        {
+          "id": 50,
+          "name": "IOT-MT",
+          "subnet": "10.20.12.0/26",
+          "gateway": "10.20.12.1",
+          "usable": 62
+        },
+        {
+          "id": 60,
+          "name": "CAMERAS-MV",
+          "subnet": "10.20.10.0/24",
+          "gateway": "10.20.10.1",
+          "usable": 254
+        },
+        {
+          "id": 99,
+          "name": "MGMT",
+          "subnet": "10.20.11.0/24",
+          "gateway": "10.20.11.1",
+          "usable": 254
+        },
+        {
+          "id": 100,
+          "name": "TRANSIT",
+          "subnet": "10.20.12.64/29",
+          "gateway": "10.20.12.65",
+          "usable": 6
+        }
+      ],
+      "wireless": {
+        "rf_profile": "DC-Sparse",
+        "aps": [
+          {
+            "model": "CW9166I",
+            "count": 4,
+            "note": "NOC + staging"
+          }
+        ],
+        "ssids": [
+          {
+            "number": 0,
+            "name": "Meridian-Corp",
+            "auth": "802.1X",
+            "vlan": 30,
+            "band": "dual"
+          },
+          {
+            "number": 3,
+            "name": "Meridian-IoT",
+            "auth": "psk",
+            "vlan": 50,
+            "band": "2.4g",
+            "isolated": true
+          }
+        ]
+      },
+      "core": {
+        "role": "collapsed-core",
+        "stack": {
+          "name": "DC2-CORE",
+          "model": "C9300X-48HX",
+          "members": 2,
+          "uplinks_to_mx": "2x10G LACP to MX250 VIP (VLAN100 transit)"
+        },
+        "routing": {
+          "mode": "ospf",
+          "ospf": {
+            "area": 0,
+            "hello": 10,
+            "dead": 40,
+            "md5_auth": true
+          },
+          "default_route": "0.0.0.0/0 via MX VIP (10.20.100.1)",
+          "svis": "all_vlans"
+        }
+      },
+      "access": [
+        {
+          "idf": "IDF-1",
+          "stack": "DC2-ACC-1",
+          "model": "MS130-48X",
+          "members": 2,
+          "poe": "740W",
+          "uplink": "2x10G to core"
+        }
+      ]
+    },
+    "HQ1": {
+      "code": "HQ1",
+      "name": "Seattle HQ + Primary DC",
+      "role": "headquarters",
+      "timezone": "America/Los_Angeles",
+      "supernet": "10.10.0.0/16",
+      "is_hub": true,
+      "appliance": {
+        "model": "MX450",
+        "ha": true,
+        "deployment": "routed",
+        "uplinks": [
+          {
+            "interface": "wan1",
+            "isp": "ISP_A",
+            "role": "primary",
+            "bandwidth_mbps": 1000
+          },
+          {
+            "interface": "wan2",
+            "isp": "ISP_B",
+            "role": "secondary",
+            "bandwidth_mbps": 1000
+          }
+        ],
+        "bgp": {
+          "enabled": true,
+          "as": 65000,
+          "neighbors": [
+            {
+              "ip": "100.64.10.1",
+              "remote_as": "ISP_A",
+              "source_interface": "wan1",
+              "ebgp_multihop": 1,
+              "md5": true
+            },
+            {
+              "ip": "100.64.11.1",
+              "remote_as": "ISP_B",
+              "source_interface": "wan2",
+              "ebgp_multihop": 1,
+              "md5": true
+            },
+            {
+              "ip": "10.10.100.2",
+              "remote_as": "DC_FABRIC_HQ",
+              "source_interface": "vlan100",
+              "ebgp_multihop": 2,
+              "md5": true,
+              "allow_transit": true
+            }
+          ],
+          "path_policy": {
+            "prefer_uplink": "wan1",
+            "prepend_secondary": 2
+          }
+        }
+      },
+      "vlans": [
+        {
+          "id": 10,
+          "name": "DATA",
+          "subnet": "10.10.8.0/22",
+          "gateway": "10.10.8.1",
+          "usable": 1022
+        },
+        {
+          "id": 20,
+          "name": "VOICE",
+          "subnet": "10.10.16.0/24",
+          "gateway": "10.10.16.1",
+          "usable": 254
+        },
+        {
+          "id": 30,
+          "name": "WLAN-CORP",
+          "subnet": "10.10.0.0/21",
+          "gateway": "10.10.0.1",
+          "usable": 2046
+        },
+        {
+          "id": 35,
+          "name": "WLAN-GUEST",
+          "subnet": "10.10.17.0/24",
+          "gateway": "10.10.17.1",
+          "usable": 254
+        },
+        {
+          "id": 40,
+          "name": "SERVERS",
+          "subnet": "10.10.12.0/22",
+          "gateway": "10.10.12.1",
+          "usable": 1022
+        },
+        {
+          "id": 50,
+          "name": "IOT-MT",
+          "subnet": "10.10.18.0/24",
+          "gateway": "10.10.18.1",
+          "usable": 254
+        },
+        {
+          "id": 60,
+          "name": "CAMERAS-MV",
+          "subnet": "10.10.19.0/24",
+          "gateway": "10.10.19.1",
+          "usable": 254
+        },
+        {
+          "id": 99,
+          "name": "MGMT",
+          "subnet": "10.10.20.0/24",
+          "gateway": "10.10.20.1",
+          "usable": 254
+        },
+        {
+          "id": 100,
+          "name": "TRANSIT",
+          "subnet": "10.10.21.0/29",
+          "gateway": "10.10.21.1",
+          "usable": 6
+        }
+      ],
+      "wireless": {
+        "rf_profile": "HQ-HighDensity",
+        "aps": [
+          {
+            "model": "CW9176I",
+            "count": 40,
+            "note": "Wi-Fi 7, open-plan office"
+          },
+          {
+            "model": "CW9166I",
+            "count": 24,
+            "note": "Wi-Fi 6E, meeting floors"
+          },
+          {
+            "model": "MR57",
+            "count": 12,
+            "note": "auditorium / high-density"
+          },
+          {
+            "model": "CW9163E",
+            "count": 4,
+            "note": "outdoor courtyard/loading"
+          }
+        ],
+        "ssids": [
+          {
+            "number": 0,
+            "name": "Meridian-Corp",
+            "auth": "802.1X",
+            "vlan": 30,
+            "band": "dual"
+          },
+          {
+            "number": 1,
+            "name": "Meridian-Voice",
+            "auth": "802.1X",
+            "vlan": 20,
+            "band": "5g"
+          },
+          {
+            "number": 2,
+            "name": "Meridian-Guest",
+            "auth": "click-through",
+            "vlan": 35,
+            "band": "dual",
+            "isolated": true
+          },
+          {
+            "number": 3,
+            "name": "Meridian-IoT",
+            "auth": "psk",
+            "vlan": 50,
+            "band": "2.4g",
+            "isolated": true
+          }
+        ]
+      },
+      "core": {
+        "role": "collapsed-core",
+        "stack": {
+          "name": "HQ1-CORE",
+          "model": "C9300X-48HX",
+          "members": 2,
+          "uplinks_to_mx": "2x10G LACP to MX450 VIP (VLAN100 transit)"
+        },
+        "routing": {
+          "mode": "ospf",
+          "ospf": {
+            "area": 0,
+            "hello": 10,
+            "dead": 40,
+            "md5_auth": true
+          },
+          "default_route": "0.0.0.0/0 via MX VIP (10.10.100.1)",
+          "svis": "all_vlans"
+        }
+      },
+      "access": [
+        {
+          "idf": "IDF-1",
+          "stack": "HQ1-ACC-1",
+          "model": "MS130-48X",
+          "members": 4,
+          "poe": "740W",
+          "uplink": "2x10G to core"
+        },
+        {
+          "idf": "IDF-2",
+          "stack": "HQ1-ACC-2",
+          "model": "MS130-48X",
+          "members": 3,
+          "poe": "740W",
+          "uplink": "2x10G to core"
+        },
+        {
+          "idf": "IDF-3",
+          "stack": "HQ1-ACC-3",
+          "model": "MS130-48",
+          "members": 2,
+          "poe": "370W",
+          "uplink": "2x10G to core"
+        }
+      ]
+    },
+    "WH1": {
+      "code": "WH1",
+      "name": "Reno Distribution Warehouse",
+      "role": "warehouse",
+      "timezone": "America/Los_Angeles",
+      "supernet": "10.50.0.0/16",
+      "is_hub": false,
+      "appliance": {
+        "model": "MX75",
+        "ha": false,
+        "deployment": "routed",
+        "uplinks": [
+          {
+            "interface": "wan1",
+            "isp": "ISP_A",
+            "role": "primary",
+            "bandwidth_mbps": 300
+          },
+          {
+            "interface": "wan2",
+            "isp": "ISP_C",
+            "role": "secondary",
+            "bandwidth_mbps": 100,
+            "cellular_failover": true
+          }
+        ],
+        "bgp": {
+          "enabled": true,
+          "as": 65000,
+          "neighbors": []
+        },
+        "sdwan": {
+          "spoke_to_hubs": [
+            "HQ1",
+            "DC2"
+          ],
+          "policy": "WMS/scanner traffic pinned to HQ1 hub; local internet breakout"
+        }
+      },
+      "vlans": [
+        {
+          "id": 10,
+          "name": "DATA",
+          "subnet": "10.50.2.0/24",
+          "gateway": "10.50.2.1",
+          "usable": 254
+        },
+        {
+          "id": 30,
+          "name": "WLAN-CORP",
+          "subnet": "10.50.0.0/23",
+          "gateway": "10.50.0.1",
+          "usable": 510
+        },
+        {
+          "id": 35,
+          "name": "WLAN-GUEST",
+          "subnet": "10.50.3.0/24",
+          "gateway": "10.50.3.1",
+          "usable": 254
+        },
+        {
+          "id": 50,
+          "name": "IOT-MT",
+          "subnet": "10.50.6.0/25",
+          "gateway": "10.50.6.1",
+          "usable": 126
+        },
+        {
+          "id": 60,
+          "name": "CAMERAS-MV",
+          "subnet": "10.50.4.0/24",
+          "gateway": "10.50.4.1",
+          "usable": 254
+        },
+        {
+          "id": 99,
+          "name": "MGMT",
+          "subnet": "10.50.5.0/24",
+          "gateway": "10.50.5.1",
+          "usable": 254
+        }
+      ],
+      "wireless": {
+        "rf_profile": "Warehouse-HighCeiling",
+        "aps": [
+          {
+            "model": "CW9163E",
+            "count": 16,
+            "note": "outdoor/warehouse ruggedized, high-ceiling"
+          },
+          {
+            "model": "MR76",
+            "count": 6,
+            "note": "yard / loading dock outdoor"
+          },
+          {
+            "model": "CW9164I",
+            "count": 4,
+            "note": "office mezzanine"
+          }
+        ],
+        "ssids": [
+          {
+            "number": 0,
+            "name": "Meridian-Corp",
+            "auth": "802.1X",
+            "vlan": 30,
+            "band": "dual"
+          },
+          {
+            "number": 3,
+            "name": "Meridian-Scanners",
+            "auth": "psk",
+            "vlan": 30,
+            "band": "5g"
+          },
+          {
+            "number": 4,
+            "name": "Meridian-IoT",
+            "auth": "psk",
+            "vlan": 50,
+            "band": "2.4g",
+            "isolated": true
+          }
+        ]
+      },
+      "core": {},
+      "access": [
+        {
+          "idf": "MDF",
+          "stack": "WH1-ACC-1",
+          "model": "MS130-48X",
+          "members": 2,
+          "poe": "740W",
+          "uplink": "2x10G to MX LAN"
+        },
+        {
+          "idf": "DOCK",
+          "stack": "WH1-ACC-2",
+          "model": "MS120-8LP",
+          "members": 1,
+          "poe": "124W",
+          "uplink": "1G to MDF (dock IDF)"
+        }
+      ]
+    }
+  }
+}

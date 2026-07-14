@@ -1,0 +1,63 @@
+# -----------------------------------------------------------------------------
+# BR1 — Chicago Regional Office  (LARGE BRANCH)
+# -----------------------------------------------------------------------------
+site:
+  code: BR1
+  name: "Chicago Regional Office"
+  role: large-branch
+  timezone: "America/Chicago"
+  supernet: "10.30.0.0/16"
+  is_hub: false                      # AutoVPN spoke to HQ1 + DC2
+
+  appliance:
+    model: MX95
+    ha: true                         # dual MX95, warm spare
+    deployment: routed
+    uplinks:
+      - { interface: wan1, isp: ISP_A, role: primary,   bandwidth_mbps: 500 }
+      - { interface: wan2, isp: ISP_B, role: secondary, bandwidth_mbps: 200, cellular_failover: true }
+    bgp:
+      enabled: true                  # iBGP over AutoVPN only (learns hub/DC routes)
+      as: 65000
+      neighbors: []                  # spoke: no eBGP; iBGP auto over AutoVPN
+    sdwan:
+      spoke_to_hubs: [HQ1, DC2]
+      policy: "VoIP + ERP steered to lowest-latency hub; internet breakout local"
+
+  # Branch access: no collapsed core; MX is the L3 gateway, one access stack.
+  access:
+    - { idf: "MDF", stack: BR1-ACC-1, model: MS130-48X, members: 3, poe: "740W", uplink: "2x10G to MX LAN" }
+    - { idf: "IDF-2", stack: BR1-ACC-2, model: MS130-48, members: 2, poe: "370W", uplink: "2x10G to MDF stack" }
+
+  # L3 gateway = MX (branch pattern). Switches are L2 with a mgmt SVI.
+  routing:
+    gateway: appliance
+    inter_vlan: "on MX (VLAN interfaces)"
+
+  vlans: [10, 20, 30, 35, 50, 60, 99]
+  vlan_overrides:
+    10: { hosts: 400 }
+    30: { hosts: 500 }
+
+  wireless:
+    rf_profile: "Branch-Balanced"
+    aps:
+      - { model: CW9166I, count: 18, note: "Wi-Fi 6E floors" }
+      - { model: MR46,    count: 10, note: "general coverage" }
+      - { model: CW9163E, count: 2,  note: "outdoor entrance/patio" }
+    ssids:
+      - { number: 0, name: "Meridian-Corp",  auth: 802.1X, vlan: 30, band: dual }
+      - { number: 1, name: "Meridian-Voice", auth: 802.1X, vlan: 20, band: 5g }
+      - { number: 2, name: "Meridian-Guest", auth: click-through, vlan: 35, band: dual, isolated: true }
+      - { number: 3, name: "Meridian-IoT",   auth: psk, vlan: 50, band: 2.4g, isolated: true }
+
+  sensors:
+    - { model: MT14, count: 4, vlan: 50, note: "air quality (open office)" }
+    - { model: MT15, count: 2, vlan: 50, note: "CO / environment (comms room)" }
+    - { model: MT20, count: 6, vlan: 50, note: "server closet + exterior doors" }
+    - { model: MT10, count: 3, vlan: 50, note: "comms-room temperature" }
+
+  cameras:
+    - { model: MV13,  count: 10, vlan: 60, note: "interior 4K" }
+    - { model: MV22X, count: 4,  vlan: 60, note: "entrances (varifocal)" }
+    - { model: MV72X, count: 4,  vlan: 60, note: "outdoor dome" }

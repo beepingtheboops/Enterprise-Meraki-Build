@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Enterprise Meraki Build — Topology</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+  :root{
+    --meraki-green:#67b346; --meraki-teal:#0b7285; --cisco-blue:#049fd9;
+    --bg-deep:#050c14; --bg-card:#0a1622; --bg-panel:#0e1e2e;
+    --grid-line:rgba(4,159,217,0.10); --glow:rgba(103,179,70,0.35);
+    --text:#e6f2ee; --dim:#8fb0b8; --mono:#5bc8b0;
+    --amber:#f4a63b; --red:#d1495b; --violet:#8764b8;
+    --border:rgba(4,159,217,0.22);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg-deep);font-family:'Rajdhani',sans-serif;color:var(--text);min-height:100vh;overflow-x:hidden}
+  body::before{content:'';position:fixed;inset:0;background-image:
+    linear-gradient(var(--grid-line) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid-line) 1px,transparent 1px);
+    background-size:46px 46px;pointer-events:none;z-index:0}
+  body::after{content:'';position:fixed;width:640px;height:640px;border-radius:50%;
+    background:radial-gradient(circle,rgba(103,179,70,0.08) 0%,transparent 70%);
+    top:-140px;right:-120px;pointer-events:none;z-index:0}
+
+  .header{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;
+    flex-wrap:wrap;gap:14px;padding:18px 34px;border-bottom:1px solid var(--border);
+    background:rgba(5,12,20,0.9);backdrop-filter:blur(12px)}
+  .h-left{display:flex;align-items:center;gap:16px}
+  .logo{width:38px;height:38px;flex-shrink:0;
+    background:linear-gradient(135deg,var(--meraki-green),var(--cisco-blue));
+    clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+    animation:pulse 3s ease-in-out infinite}
+  @keyframes pulse{0%,100%{filter:drop-shadow(0 0 6px var(--glow))}50%{filter:drop-shadow(0 0 16px var(--glow))}}
+  h1{font-size:21px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase}
+  .subtitle{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--mono);letter-spacing:1px}
+  .status-bar{display:flex;gap:22px;flex-wrap:wrap}
+  .stat{text-align:right}
+  .stat .v{font-family:'Share Tech Mono',monospace;font-size:18px;color:var(--meraki-green);font-weight:600}
+  .stat .l{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim)}
+
+  main{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:30px 24px 70px}
+  .section-title{font-size:13px;letter-spacing:3px;text-transform:uppercase;color:var(--dim);
+    margin:34px 0 16px;padding-bottom:8px;border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:center}
+  .section-title::before{content:'';width:8px;height:8px;background:var(--meraki-green);
+    box-shadow:0 0 8px var(--meraki-green);transform:rotate(45deg)}
+
+  /* fabric tiers */
+  .tier{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:6px 0}
+  .conn{display:flex;flex-direction:column;align-items:center;color:var(--dim);font-size:10px;
+    letter-spacing:1.5px;text-transform:uppercase;margin:2px 0}
+  .conn .line{width:2px;height:22px;background:linear-gradient(var(--cisco-blue),transparent)}
+  .conn.up .line{background:linear-gradient(transparent,var(--cisco-blue))}
+  .pill{font-family:'Share Tech Mono',monospace;background:rgba(4,159,217,0.12);
+    border:1px solid var(--border);border-radius:20px;padding:3px 12px;color:var(--mono)}
+
+  .cloud{background:radial-gradient(circle at 50% 40%,rgba(4,159,217,0.18),var(--bg-card));
+    border:1px solid var(--border);border-radius:60px;padding:14px 34px;text-align:center}
+  .cloud .t{font-weight:600;letter-spacing:2px}
+  .cloud .s{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--dim)}
+
+  .node{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:16px 18px;
+    min-width:210px;cursor:pointer;transition:.2s;position:relative;overflow:hidden}
+  .node::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--cisco-blue)}
+  .node.hub::before{background:linear-gradient(90deg,var(--meraki-green),var(--meraki-teal))}
+  .node:hover{transform:translateY(-3px);border-color:var(--meraki-green);
+    box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 0 1px var(--glow)}
+  .node .code{font-family:'Share Tech Mono',monospace;font-size:20px;font-weight:600;color:var(--text)}
+  .node .role{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+  .node .edge{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--meraki-green)}
+  .node .tag{position:absolute;top:12px;right:12px;font-size:9px;letter-spacing:1px;padding:2px 8px;
+    border-radius:10px;text-transform:uppercase}
+  .tag.hub{background:rgba(103,179,70,.18);color:var(--meraki-green);border:1px solid rgba(103,179,70,.4)}
+  .tag.spoke{background:rgba(4,159,217,.15);color:var(--cisco-blue);border:1px solid var(--border)}
+  .fabric-box{border:1px dashed rgba(103,179,70,.4);border-radius:16px;padding:20px;margin:4px 0;
+    background:rgba(103,179,70,.04)}
+  .fabric-label{text-align:center;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--meraki-green);
+    letter-spacing:2px;margin-bottom:14px}
+
+  /* device family cards */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+  .fam{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:18px}
+  .fam .n{font-family:'Share Tech Mono',monospace;font-size:30px;font-weight:600}
+  .fam .f{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-top:2px}
+  .fam .d{font-size:12px;color:var(--dim);margin-top:8px;line-height:1.5}
+  .fam.appliance .n{color:var(--red)} .fam.switch .n{color:var(--cisco-blue)}
+  .fam.wireless .n{color:var(--meraki-green)} .fam.sensor .n{color:var(--amber)}
+  .fam.camera .n{color:var(--violet)}
+
+  /* detail panel */
+  .overlay{position:fixed;inset:0;background:rgba(3,8,14,.82);backdrop-filter:blur(6px);
+    z-index:50;display:none;align-items:center;justify-content:center;padding:20px}
+  .overlay.on{display:flex}
+  .panel{background:var(--bg-panel);border:1px solid var(--meraki-green);border-radius:16px;
+    max-width:720px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+  .panel-head{position:sticky;top:0;background:var(--bg-panel);padding:22px 26px;border-bottom:1px solid var(--border);
+    display:flex;justify-content:space-between;align-items:flex-start}
+  .panel-head .code{font-family:'Share Tech Mono',monospace;font-size:28px;color:var(--meraki-green)}
+  .panel-head .name{color:var(--dim);font-size:14px}
+  .close{background:none;border:1px solid var(--border);color:var(--text);border-radius:8px;
+    padding:6px 12px;cursor:pointer;font-family:'Share Tech Mono',monospace}
+  .close:hover{border-color:var(--red);color:var(--red)}
+  .panel-body{padding:22px 26px}
+  .row{margin-bottom:18px}
+  .row h4{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--mono);margin-bottom:8px}
+  .row p,.row li{font-size:14px;color:var(--text);line-height:1.6}
+  .row ul{list-style:none}
+  .row li{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+  .kv{font-family:'Share Tech Mono',monospace;color:var(--dim)}
+  .chip{display:inline-block;font-family:'Share Tech Mono',monospace;font-size:11px;margin:3px 4px 0 0;
+    padding:3px 9px;border-radius:6px;background:rgba(4,159,217,.1);border:1px solid var(--border);color:var(--mono)}
+
+  footer{position:relative;z-index:1;text-align:center;padding:26px;color:var(--dim);font-size:12px;
+    border-top:1px solid var(--border)}
+  footer a{color:var(--meraki-green);text-decoration:none}
+  .hint{text-align:center;color:var(--dim);font-size:12px;margin:10px 0 0;font-family:'Share Tech Mono',monospace}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="h-left">
+    <div class="logo"></div>
+    <div>
+      <h1>Enterprise Meraki Build</h1>
+      <div class="subtitle">MERIDIAN CORP // 5 SITES // COLLAPSED CORE // BGP + AUTOVPN</div>
+    </div>
+  </div>
+  <div class="status-bar">
+    <div class="stat"><div class="v">5</div><div class="l">Sites</div></div>
+    <div class="stat"><div class="v">439</div><div class="l">Devices</div></div>
+    <div class="stat"><div class="v">AS 65000</div><div class="l">iBGP fabric</div></div>
+    <div class="stat"><div class="v">2</div><div class="l">AutoVPN hubs</div></div>
+  </div>
+</div>
+
+<main>
+  <div class="section-title">WAN &amp; SD-WAN fabric</div>
+  <div class="tier">
+    <div class="cloud"><div class="t">INTERNET</div><div class="s">eBGP edges &bull; dual ISP per hub</div></div>
+  </div>
+  <div class="conn"><span class="pill">eBGP</span><div class="line"></div></div>
+
+  <div class="fabric-box">
+    <div class="fabric-label">AUTOVPN FABRIC &bull; iBGP AS 65000 &bull; dual hub</div>
+    <div class="tier" id="hubs"></div>
+    <div class="conn up"><div class="line"></div><span class="pill">iBGP over AutoVPN</span><div class="line" style="background:linear-gradient(var(--meraki-green),transparent)"></div></div>
+    <div class="tier" id="spokes"></div>
+  </div>
+  <p class="hint">▸ click any site for the full design</p>
+
+  <div class="section-title">Hardware footprint by family</div>
+  <div class="grid" id="families"></div>
+
+  <div class="section-title">Product families in the build</div>
+  <div class="grid">
+    <div class="fam"><div class="f" style="color:var(--red)">C / MX</div><div class="d">MX450 · MX250 · MX95 · MX85 · MX75 — SD-WAN, eBGP, IDS/IPS, VPN</div></div>
+    <div class="fam"><div class="f" style="color:var(--cisco-blue)">C / MS</div><div class="d">C9300X-48HX core · MS425 DC-agg · MS130 access · MS120 — stacking, OSPF, L3</div></div>
+    <div class="fam"><div class="f" style="color:var(--meraki-green)">CW / MR</div><div class="d">CW9176/9166/9164/9163E · MR57/46/36/76 — Wi-Fi 6E/7, RF profiles</div></div>
+    <div class="fam"><div class="f" style="color:var(--amber)">MT</div><div class="d">MT10/11/12/14/15/20/30/40 — temp, leak, air, door, power, buttons</div></div>
+    <div class="fam"><div class="f" style="color:var(--violet)">MV</div><div class="d">MV13/22X/32/52/63X/72X/93/02 — 4K, fisheye, outdoor, edge analytics</div></div>
+  </div>
+</main>
+
+<div class="overlay" id="overlay"><div class="panel" id="panel"></div></div>
+
+<footer>
+  Intent-driven reference design &bull; validated in CI &bull; provisioned with the
+  <a href="https://registry.terraform.io/providers/CiscoDevNet/meraki/latest" target="_blank" rel="noopener">CiscoDevNet/meraki</a> Terraform provider.<br>
+  <a href="https://github.com/beepingtheboops/Enterprise-Meraki-Build">github.com/beepingtheboops/Enterprise-Meraki-Build</a>
+</footer>
+
+<script>
+const SITES = {
+  HQ1:{name:"Seattle HQ + Primary DC",role:"Headquarters + DC",hub:true,mx:"MX450 (HA)",supernet:"10.10.0.0/16",
+    wan:"ISP-A (wan1, 1Gbps) + ISP-B (wan2, 1Gbps), both eBGP",
+    core:"Collapsed core: C9300X-48HX ×2 (StackWise 1T), SVIs + OSPF a0; MS425-16 ×2 DC-aggregation",
+    access:"MS130-48X ×4, ×3 + MS130-48 ×2 across 3 IDFs",
+    bgp:"eBGP → ISP-A, ISP-B, HQ server-leaf fabric (AS 65100); iBGP over AutoVPN",
+    wifi:"40× CW9176I (Wi-Fi 7), 24× CW9166I, 12× MR57, 4× CW9163E — HQ-HighDensity RF",
+    mt:"33 sensors — DC temp/leak/power/door + office air quality",
+    mv:"40 cameras — perimeter edge-analytics, 4K interior, fisheye lobby, corridor mini"},
+  DC2:{name:"Ashburn Secondary DC / DR",role:"Datacenter / DR",hub:true,mx:"MX250 (HA)",supernet:"10.20.0.0/16",
+    wan:"ISP-C (wan1) + ISP-D (wan2), both eBGP",
+    core:"Collapsed core: C9300X-48HX ×2 + MS425-16 ×2 DC-aggregation",
+    access:"MS130-48X ×2",
+    bgp:"eBGP → ISP-C, ISP-D, DR server-leaf fabric (AS 65200); iBGP over AutoVPN; DR peer to HQ1",
+    wifi:"4× CW9166I — NOC/staging — DC-Sparse RF",
+    mt:"40 sensors — DR hall temp/leak/power + runbook buttons + cage doors",
+    mv:"22 cameras — perimeter, cage aisles 4K, corridors"},
+  BR1:{name:"Chicago Regional Office",role:"Large branch (spoke)",hub:false,mx:"MX95 (HA)",supernet:"10.30.0.0/16",
+    wan:"ISP-A primary + ISP-B secondary w/ cellular failover",
+    core:"MX is L3 gateway; two-tier access stacks",
+    access:"MS130-48X ×3 (MDF) + MS130-48 ×2 (IDF-2), 2×10G uplinks",
+    bgp:"iBGP over AutoVPN to HQ1 + DC2 (no eBGP); app-aware SD-WAN steering",
+    wifi:"18× CW9166I, 10× MR46, 2× CW9163E — Branch-Balanced RF",
+    mt:"16 sensors — air quality, CO, comms-room temp, doors",
+    mv:"18 cameras — interior 4K, varifocal entrances, outdoor dome"},
+  BR2:{name:"Austin Branch",role:"Branch (spoke)",hub:false,mx:"MX85",supernet:"10.40.0.0/16",
+    wan:"ISP-C primary + ISP-D secondary w/ cellular failover",
+    core:"MX is L3 gateway; single access stack",
+    access:"MS130-48 ×2 (MDF)",
+    bgp:"iBGP over AutoVPN to HQ1 + DC2; SaaS via local breakout + Umbrella SIG",
+    wifi:"8× CW9164I, 4× MR36 — Branch-Balanced RF",
+    mt:"6 sensors — doors + comms-room temp",
+    mv:"8 cameras — interior 4K + entrances"},
+  WH1:{name:"Reno Distribution Warehouse",role:"Warehouse (spoke)",hub:false,mx:"MX75",supernet:"10.50.0.0/16",
+    wan:"ISP-A primary + ISP-C secondary w/ cellular failover",
+    core:"MX is L3 gateway; MDF stack + dock IDF",
+    access:"MS130-48X ×2 (MDF) + MS120-8LP ×1 (dock)",
+    bgp:"iBGP over AutoVPN; WMS/scanner traffic pinned to HQ1 hub",
+    wifi:"16× CW9163E (ruggedized high-ceiling), 6× MR76 (yard), 4× CW9164I — Warehouse-HighCeiling RF",
+    mt:"36 sensors — cold-storage temp probes, leak, dock doors, andon buttons, conveyor power",
+    mv:"32 cameras — yard/dock outdoor dome, aisle 4K, fisheye overview, compact fill"}
+};
+const FAMILIES=[
+  {f:"appliance",n:8,c:"appliance",d:"MX security appliances (HA pairs at hubs & BR1)"},
+  {f:"switch",n:29,c:"switch",d:"Catalyst C9300X cores, MS425 agg, MS130/MS120 access"},
+  {f:"wireless",n:152,c:"wireless",d:"CW (Wi-Fi 6E/7) + MR access points"},
+  {f:"sensor",n:130,c:"sensor",d:"MT environmental & IoT sensors"},
+  {f:"camera",n:120,c:"camera",d:"MV smart cameras"}
+];
+
+function nodeEl(code){
+  const s=SITES[code];
+  const el=document.createElement('div');
+  el.className='node'+(s.hub?' hub':'');
+  el.innerHTML=`<div class="tag ${s.hub?'hub':'spoke'}">${s.hub?'HUB':'SPOKE'}</div>
+    <div class="code">${code}</div><div class="role">${s.role}</div>
+    <div class="edge">${s.mx}</div>`;
+  el.onclick=()=>openPanel(code);
+  return el;
+}
+document.getElementById('hubs').append(...['HQ1','DC2'].map(nodeEl));
+document.getElementById('spokes').append(...['BR1','BR2','WH1'].map(nodeEl));
+
+const fg=document.getElementById('families');
+FAMILIES.forEach(x=>{const d=document.createElement('div');d.className='fam '+x.c;
+  d.innerHTML=`<div class="n">${x.n}</div><div class="f">${x.f}</div><div class="d">${x.d}</div>`;fg.append(d);});
+
+function openPanel(code){
+  const s=SITES[code];
+  document.getElementById('panel').innerHTML=`
+    <div class="panel-head"><div><div class="code">${code}</div><div class="name">${s.name}</div>
+      <span class="chip">${s.supernet}</span><span class="chip">${s.hub?'AutoVPN hub':'AutoVPN spoke'}</span></div>
+      <button class="close" onclick="closePanel()">ESC ✕</button></div>
+    <div class="panel-body">
+      <div class="row"><h4>WAN / edge</h4><p class="kv">${s.mx}</p><p>${s.wan}</p></div>
+      <div class="row"><h4>Routing</h4><p>${s.bgp}</p></div>
+      <div class="row"><h4>Switching</h4><p>${s.core}</p><p class="kv">${s.access}</p></div>
+      <div class="row"><h4>Wireless</h4><p>${s.wifi}</p></div>
+      <div class="row"><h4>MT sensors</h4><p>${s.mt}</p></div>
+      <div class="row"><h4>MV cameras</h4><p>${s.mv}</p></div>
+    </div>`;
+  document.getElementById('overlay').classList.add('on');
+}
+function closePanel(){document.getElementById('overlay').classList.remove('on');}
+document.getElementById('overlay').onclick=e=>{if(e.target.id==='overlay')closePanel();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanel();});
+</script>
+</body>
+</html>

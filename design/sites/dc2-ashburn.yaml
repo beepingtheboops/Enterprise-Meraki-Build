@@ -1,0 +1,76 @@
+# -----------------------------------------------------------------------------
+# DC2 — Ashburn Secondary Datacenter / Disaster Recovery  (COLLAPSED CORE)
+# -----------------------------------------------------------------------------
+site:
+  code: DC2
+  name: "Ashburn Secondary DC / DR"
+  role: datacenter
+  timezone: "America/New_York"
+  supernet: "10.20.0.0/16"
+  is_hub: true                       # AutoVPN hub #2 (dual-hub with HQ1)
+
+  appliance:
+    model: MX250
+    ha: true
+    deployment: routed
+    uplinks:
+      - { interface: wan1, isp: ISP_C, role: primary,   bandwidth_mbps: 1000 }
+      - { interface: wan2, isp: ISP_D, role: secondary, bandwidth_mbps: 1000 }
+    bgp:
+      enabled: true
+      as: 65000
+      neighbors:
+        - { ip: 100.64.20.1, remote_as: ISP_C, source_interface: wan1, ebgp_multihop: 1, md5: true }
+        - { ip: 100.64.21.1, remote_as: ISP_D, source_interface: wan2, ebgp_multihop: 1, md5: true }
+        - { ip: 10.20.100.2, remote_as: DC_FABRIC_DR, source_interface: vlan100, ebgp_multihop: 2, md5: true, allow_transit: true }
+      path_policy:
+        prefer_uplink: wan1
+        prepend_secondary: 2
+
+  core:
+    role: collapsed-core
+    stack:
+      name: DC2-CORE
+      model: C9300X-48HX
+      members: 2
+      uplinks_to_mx: "2x10G LACP to MX250 VIP (VLAN100 transit)"
+    routing:
+      mode: ospf
+      ospf: { area: 0, hello: 10, dead: 40, md5_auth: true }
+      default_route: "0.0.0.0/0 via MX VIP (10.20.100.1)"
+      svis: all_vlans
+
+  dc_aggregation:
+    stack:
+      name: DC2-DCAGG
+      model: MS425-16
+      members: 2
+    connects: "DR server-leaf fabric (eBGP border), replication SAN"
+
+  access:
+    - { idf: "IDF-1", stack: DC2-ACC-1, model: MS130-48X, members: 2, poe: "740W", uplink: "2x10G to core" }
+
+  vlans: [10, 30, 40, 50, 60, 99, 100]
+  vlan_overrides:
+    40: { hosts: 1500 }            # DR compute
+    50: { hosts: 60 }
+
+  wireless:
+    rf_profile: "DC-Sparse"
+    aps:
+      - { model: CW9166I, count: 4, note: "NOC + staging" }
+    ssids:
+      - { number: 0, name: "Meridian-Corp", auth: 802.1X, vlan: 30, band: dual }
+      - { number: 3, name: "Meridian-IoT",  auth: psk, vlan: 50, band: 2.4g, isolated: true }
+
+  sensors:
+    - { model: MT10, count: 16, vlan: 50, note: "DR hall aisle temperature" }
+    - { model: MT12, count: 8,  vlan: 50, note: "leak detection" }
+    - { model: MT40, count: 6,  vlan: 50, note: "smart power controllers" }
+    - { model: MT30, count: 4,  vlan: 50, note: "automation buttons (runbook triggers)" }
+    - { model: MT20, count: 6,  vlan: 50, note: "door/cage access" }
+
+  cameras:
+    - { model: MV63X, count: 4,  vlan: 60, note: "perimeter" }
+    - { model: MV13,  count: 12, vlan: 60, note: "cage/hall aisles 4K" }
+    - { model: MV93,  count: 6,  vlan: 60, note: "corridors" }

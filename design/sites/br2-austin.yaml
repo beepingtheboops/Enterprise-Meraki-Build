@@ -1,0 +1,54 @@
+# -----------------------------------------------------------------------------
+# BR2 — Austin Branch  (MEDIUM BRANCH)
+# -----------------------------------------------------------------------------
+site:
+  code: BR2
+  name: "Austin Branch"
+  role: branch
+  timezone: "America/Chicago"
+  supernet: "10.40.0.0/16"
+  is_hub: false
+
+  appliance:
+    model: MX85
+    ha: false
+    deployment: routed
+    uplinks:
+      - { interface: wan1, isp: ISP_C, role: primary,   bandwidth_mbps: 300 }
+      - { interface: wan2, isp: ISP_D, role: secondary, bandwidth_mbps: 100, cellular_failover: true }
+    bgp:
+      enabled: true
+      as: 65000
+      neighbors: []
+    sdwan:
+      spoke_to_hubs: [HQ1, DC2]
+      policy: "single-homed compute; SaaS via local breakout + Umbrella SIG"
+
+  access:
+    - { idf: "MDF", stack: BR2-ACC-1, model: MS130-48, members: 2, poe: "370W", uplink: "2x1G to MX LAN" }
+
+  routing:
+    gateway: appliance
+    inter_vlan: "on MX (VLAN interfaces)"
+
+  vlans: [10, 20, 30, 35, 50, 60, 99]
+  vlan_overrides:
+    10: { hosts: 150 }
+
+  wireless:
+    rf_profile: "Branch-Balanced"
+    aps:
+      - { model: CW9164I, count: 8, note: "Wi-Fi 6E office" }
+      - { model: MR36,    count: 4, note: "coverage / breakrooms" }
+    ssids:
+      - { number: 0, name: "Meridian-Corp",  auth: 802.1X, vlan: 30, band: dual }
+      - { number: 1, name: "Meridian-Voice", auth: 802.1X, vlan: 20, band: 5g }
+      - { number: 2, name: "Meridian-Guest", auth: click-through, vlan: 35, band: dual, isolated: true }
+
+  sensors:
+    - { model: MT20, count: 4, vlan: 50, note: "doors + comms closet" }
+    - { model: MT10, count: 2, vlan: 50, note: "comms-room temperature" }
+
+  cameras:
+    - { model: MV13,  count: 6, vlan: 60, note: "interior 4K" }
+    - { model: MV22X, count: 2, vlan: 60, note: "entrances" }

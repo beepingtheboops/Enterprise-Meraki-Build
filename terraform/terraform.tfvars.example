@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars (git-ignored) and fill in. Better: supply the API key
+# and secrets via environment variables so they never touch disk:
+#   export TF_VAR_meraki_dashboard_api_key="..."
+#   export TF_VAR_bgp_md5_secret="..."
+
+organization_id = "123456"          # your Meraki org ID
+
+# meraki_dashboard_api_key = "..."  # prefer the env var above
+# bgp_md5_secret           = "..."  # prefer the env var above
+
+design_file = "../build/design.json"

@@ -1,0 +1,104 @@
+# -----------------------------------------------------------------------------
+# HQ1 — Seattle Headquarters + Primary Datacenter  (COLLAPSED CORE)
+# -----------------------------------------------------------------------------
+site:
+  code: HQ1
+  name: "Seattle HQ + Primary DC"
+  role: headquarters
+  timezone: "America/Los_Angeles"
+  supernet: "10.10.0.0/16"
+  is_hub: true                       # AutoVPN hub #1
+
+  # --- WAN / edge -----------------------------------------------------------
+  # MX450 HA pair (warm spare / VRRP). Dual ISP, both eBGP.
+  appliance:
+    model: MX450
+    ha: true                         # warm spare
+    deployment: routed
+    uplinks:
+      - { interface: wan1, isp: ISP_A, role: primary,   bandwidth_mbps: 1000 }
+      - { interface: wan2, isp: ISP_B, role: secondary, bandwidth_mbps: 1000 }
+    bgp:
+      enabled: true
+      as: 65000
+      neighbors:
+        # eBGP to the two internet edges (default + full-ish table filtered).
+        - { ip: 100.64.10.1,  remote_as: ISP_A, source_interface: wan1, ebgp_multihop: 1, md5: true }
+        - { ip: 100.64.11.1,  remote_as: ISP_B, source_interface: wan2, ebgp_multihop: 1, md5: true }
+        # eBGP to the in-DC server-leaf fabric border (learns 10.10.40.0/22 etc,
+        # re-advertised to spokes over AutoVPN via iBGP).
+        - { ip: 10.10.100.2,  remote_as: DC_FABRIC_HQ, source_interface: vlan100, ebgp_multihop: 2, md5: true, allow_transit: true }
+      # Outbound path preference: prefer ISP_A via weight; prepend on ISP_B.
+      path_policy:
+        prefer_uplink: wan1
+        prepend_secondary: 2
+
+  # --- Collapsed core -------------------------------------------------------
+  # Core + distribution merged into one high-capacity Catalyst stack.
+  # L3 boundary lives HERE (SVIs + OSPF); a static default points at the MX VIP.
+  core:
+    role: collapsed-core
+    stack:
+      name: HQ1-CORE
+      model: C9300X-48HX          # Meraki-managed Catalyst, StackWise-1T
+      members: 2                  # physical stack, 1 Tbps ring
+      uplinks_to_mx: "2x10G LACP to MX450 VIP (VLAN100 transit)"
+    routing:
+      mode: ospf                  # OSPFv2 area 0 (backbone) between L3 nodes
+      ospf:
+        area: 0
+        hello: 10
+        dead: 40
+        md5_auth: true
+      default_route: "0.0.0.0/0 via MX VIP (10.10.100.1)"
+      svis: all_vlans             # inter-VLAN routing on the core
+
+  # --- Datacenter aggregation ----------------------------------------------
+  dc_aggregation:
+    stack:
+      name: HQ1-DCAGG
+      model: MS425-16             # 10/40G flexible stack -> server-leaf / hypervisors
+      members: 2
+    connects: "server-leaf fabric (eBGP border to MX), SAN, hypervisor hosts"
+
+  # --- Access layer (per IDF) ----------------------------------------------
+  access:
+    - { idf: "IDF-1", stack: HQ1-ACC-1, model: MS130-48X, members: 4, poe: "740W", uplink: "2x10G to core" }
+    - { idf: "IDF-2", stack: HQ1-ACC-2, model: MS130-48X, members: 3, poe: "740W", uplink: "2x10G to core" }
+    - { idf: "IDF-3", stack: HQ1-ACC-3, model: MS130-48,  members: 2, poe: "370W", uplink: "2x10G to core" }
+
+  # --- VLANs instantiated at this site (subnets derived by the allocator) ---
+  vlans: [10, 20, 30, 35, 40, 50, 60, 99, 100]
+  vlan_overrides:
+    40: { hosts: 1000 }            # large server estate
+    10: { hosts: 900 }
+    30: { hosts: 1200 }
+
+  # --- Wireless -------------------------------------------------------------
+  wireless:
+    rf_profile: "HQ-HighDensity"
+    aps:
+      - { model: CW9176I, count: 40, note: "Wi-Fi 7, open-plan office" }
+      - { model: CW9166I, count: 24, note: "Wi-Fi 6E, meeting floors" }
+      - { model: MR57,    count: 12, note: "auditorium / high-density" }
+      - { model: CW9163E, count: 4,  note: "outdoor courtyard/loading" }
+    ssids:
+      - { number: 0, name: "Meridian-Corp",  auth: 802.1X, vlan: 30, band: dual }
+      - { number: 1, name: "Meridian-Voice", auth: 802.1X, vlan: 20, band: 5g }
+      - { number: 2, name: "Meridian-Guest", auth: click-through, vlan: 35, band: dual, isolated: true }
+      - { number: 3, name: "Meridian-IoT",   auth: psk, vlan: 50, band: 2.4g, isolated: true }
+
+  # --- MT environmental sensors (datacenter-heavy) --------------------------
+  sensors:
+    - { model: MT10, count: 12, vlan: 50, note: "DC hot/cold aisle temperature" }
+    - { model: MT12, count: 6,  vlan: 50, note: "under-floor / CRAC water leak" }
+    - { model: MT14, count: 3,  vlan: 50, note: "indoor air quality (offices)" }
+    - { model: MT40, count: 4,  vlan: 50, note: "smart power controllers (PDU legs)" }
+    - { model: MT20, count: 8,  vlan: 50, note: "DC + wiring-closet door sensors" }
+
+  # --- MV cameras -----------------------------------------------------------
+  cameras:
+    - { model: MV63X, count: 6,  vlan: 60, note: "perimeter/parking (edge analytics)" }
+    - { model: MV13,  count: 20, vlan: 60, note: "interior 4K" }
+    - { model: MV32,  count: 6,  vlan: 60, note: "fisheye lobby/open floor" }
+    - { model: MV93,  count: 8,  vlan: 60, note: "mini, corridors" }

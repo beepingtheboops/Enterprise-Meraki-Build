@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "enterprise-meraki-build"
+version = "0.1.0"
+description = "Intent-driven enterprise Cisco Meraki network design: validate, plan, and provision 5 sites with a collapsed core, BGP, and switch stacking as code."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Matt Willson" }]
+keywords = ["meraki", "cisco", "network-design", "sd-wan", "bgp", "terraform",
+            "infrastructure-as-code", "network-automation", "collapsed-core", "vlsm"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: System Administrators",
+    "Programming Language :: Python :: 3",
+    "Topic :: System :: Networking",
+    "Topic :: System :: Systems Administration",
+]
+dependencies = ["PyYAML>=6.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0", "ruff>=0.4"]
+
+[project.scripts]
+meraki-build = "meraki_build.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/beepingtheboops/Enterprise-Meraki-Build"
+Repository = "https://github.com/beepingtheboops/Enterprise-Meraki-Build"
+
+[tool.setuptools.packages.find]
+include = ["meraki_build*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

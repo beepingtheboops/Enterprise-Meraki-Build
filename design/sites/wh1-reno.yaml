@@ -1,0 +1,65 @@
+# -----------------------------------------------------------------------------
+# WH1 — Reno Distribution Warehouse  (RUGGEDIZED SITE)
+# -----------------------------------------------------------------------------
+# Heavy on ruggedized/outdoor wireless, environmental sensing and physical
+# security; light on office users. Demonstrates the harsh-environment profile.
+site:
+  code: WH1
+  name: "Reno Distribution Warehouse"
+  role: warehouse
+  timezone: "America/Los_Angeles"
+  supernet: "10.50.0.0/16"
+  is_hub: false
+
+  appliance:
+    model: MX75
+    ha: false
+    deployment: routed
+    uplinks:
+      - { interface: wan1, isp: ISP_A, role: primary,   bandwidth_mbps: 300 }
+      - { interface: wan2, isp: ISP_C, role: secondary, bandwidth_mbps: 100, cellular_failover: true }
+    bgp:
+      enabled: true
+      as: 65000
+      neighbors: []
+    sdwan:
+      spoke_to_hubs: [HQ1, DC2]
+      policy: "WMS/scanner traffic pinned to HQ1 hub; local internet breakout"
+
+  access:
+    - { idf: "MDF", stack: WH1-ACC-1, model: MS130-48X, members: 2, poe: "740W", uplink: "2x10G to MX LAN" }
+    - { idf: "DOCK", stack: WH1-ACC-2, model: MS120-8LP, members: 1, poe: "124W", uplink: "1G to MDF (dock IDF)" }
+
+  routing:
+    gateway: appliance
+    inter_vlan: "on MX (VLAN interfaces)"
+
+  vlans: [10, 30, 35, 50, 60, 99]
+  vlan_overrides:
+    30: { hosts: 300 }             # handheld scanners / forklifts
+    50: { hosts: 120 }             # dense IoT
+
+  wireless:
+    rf_profile: "Warehouse-HighCeiling"
+    aps:
+      - { model: CW9163E, count: 16, note: "outdoor/warehouse ruggedized, high-ceiling" }
+      - { model: MR76,    count: 6,  note: "yard / loading dock outdoor" }
+      - { model: CW9164I, count: 4,  note: "office mezzanine" }
+    ssids:
+      - { number: 0, name: "Meridian-Corp",     auth: 802.1X, vlan: 30, band: dual }
+      - { number: 3, name: "Meridian-Scanners", auth: psk, vlan: 30, band: 5g }
+      - { number: 4, name: "Meridian-IoT",      auth: psk, vlan: 50, band: 2.4g, isolated: true }
+
+  sensors:
+    - { model: MT10, count: 6,  vlan: 50, note: "cold-storage / freezer temperature" }
+    - { model: MT11, count: 4,  vlan: 50, note: "probe temperature (racking)" }
+    - { model: MT12, count: 4,  vlan: 50, note: "leak (sprinkler/loading)" }
+    - { model: MT20, count: 12, vlan: 50, note: "dock doors + man-doors" }
+    - { model: MT30, count: 6,  vlan: 50, note: "andon / call buttons" }
+    - { model: MT40, count: 4,  vlan: 50, note: "conveyor power monitoring" }
+
+  cameras:
+    - { model: MV72X, count: 10, vlan: 60, note: "yard / dock outdoor dome" }
+    - { model: MV13,  count: 12, vlan: 60, note: "aisles / pick faces 4K" }
+    - { model: MV32,  count: 4,  vlan: 60, note: "fisheye floor overview" }
+    - { model: MV02,  count: 6,  vlan: 60, note: "compact interior" }

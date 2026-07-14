@@ -1,0 +1,67 @@
+# =============================================================================
+# Enterprise Meraki Build — Organization intent (source of truth)
+# =============================================================================
+# Everything downstream — Terraform, the validator, the Mermaid diagrams, the
+# docs — is generated from or checked against this file and the per-site files
+# in design/sites/. Describe *intent* here; let the tooling derive addresses,
+# configs, and artifacts. Editing a host count or a VLAN is a one-line change,
+# not a migration.
+# =============================================================================
+
+organization:
+  name: "Meridian Corporation"
+  # Meraki org ID is injected at apply time (var.organization_id); never commit it.
+  supernet: "10.0.0.0/8"            # org address space; each site gets a /16
+  bgp_as: 65000                     # org-wide iBGP AS (auto-VPN fabric)
+  timezone_default: "America/Los_Angeles"
+
+  # Global naming + tagging conventions enforced by the validator.
+  conventions:
+    site_code_pattern: "^[A-Z]{2,3}[0-9]$"        # HQ1, DC2, BR1, WH1
+    network_name: "{site_code}-{org_slug}"        # e.g. HQ1-meridian
+    device_hostname: "{site_code}-{role}-{index}" # e.g. HQ1-CORE-01
+
+  # VLAN plan applied consistently across every site (third octet = VLAN base).
+  # Not every site instantiates every VLAN (see each site's `vlans:` list).
+  vlan_plan:
+    - { id: 10,  name: "DATA",          role: users,      dhcp: server }
+    - { id: 20,  name: "VOICE",         role: voice,      dhcp: server }
+    - { id: 30,  name: "WLAN-CORP",     role: wireless,   dhcp: server }
+    - { id: 35,  name: "WLAN-GUEST",    role: guest,      dhcp: server, isolated: true }
+    - { id: 40,  name: "SERVERS",       role: servers,    dhcp: relay }
+    - { id: 50,  name: "IOT-MT",        role: iot,        dhcp: server, isolated: true }
+    - { id: 60,  name: "CAMERAS-MV",    role: physsec,    dhcp: server, isolated: true }
+    - { id: 99,  name: "MGMT",          role: management, dhcp: server }
+    - { id: 100, name: "TRANSIT",       role: routing,    dhcp: none }
+
+  # Upstream BGP autonomous systems (eBGP peers), referenced by sites.
+  external_as:
+    ISP_A: 64512
+    ISP_B: 64513
+    ISP_C: 64514
+    ISP_D: 64515
+    DC_FABRIC_HQ: 65100   # HQ1 server-leaf fabric (Nexus/ACI border)
+    DC_FABRIC_DR: 65200   # DC2 DR fabric
+
+  # AutoVPN fabric: HQ1 and DC2 are dual hubs; branches are spokes to both.
+  sdwan:
+    topology: hub-and-spoke
+    hubs: [HQ1, DC2]
+    ibgp_hold_timer: 240   # seconds (Meraki default); keepalive negotiated to 80
+
+  # Cloud / security service integrations (documented, provisioned out-of-band).
+  integrations:
+    identity: "Cisco ISE + Meraki Access Manager (802.1X / MAB)"
+    dns_security: "Cisco Umbrella (SIG)"
+    threat: "AMP + Snort IDS/IPS (Meraki Advanced Security license)"
+    monitoring: "Meraki Dashboard API -> webhook -> alerting"
+
+  # Licensing model for the whole estate.
+  licensing:
+    model: "Per-device (co-termination migrating to subscription)"
+    tiers:
+      mx: "Advanced Security (SD-WAN Plus on hubs)"
+      switch: "Advanced (Enterprise on access)"
+      wireless: "Advanced"
+      camera: "Enterprise (cloud archive add-on on DC entrances)"
+      sensor: "Enterprise"
